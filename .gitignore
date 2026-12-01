@@ -1,0 +1,10 @@
+data/
+runs/
+data_smoke/
+runs_smoke/
+results_smoke/
+results.zip
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
