@@ -74,9 +74,74 @@ uncertainty-scaled band behaves better than a constant band where the model is u
 
 <!-- RESULTS -->
 
-Results are produced by the Colab run below. The tables `results/summary_segmentation.csv`,
-`results/summary_conformal.csv` and `results/summary_conformal_by_tercile.csv` and the figures
-`results/fig_*.png` are written by `run_pipeline.py`. Only numbers from those files should go here.
+Full run on a Google Colab T4 GPU (85 min: 3 min data, 55 min training for 3 seeds, 27 min evaluation).
+Test set: the 15 PDDCA test patients from the MICCAI 2015 challenge, never used for training or calibration.
+Calibration: 8 separate patients. All numbers below come from `results/*.csv`.
+
+### Segmentation and surface accuracy
+
+| Model | Dice | HD95 (mm) | ASSD (mm) | Mesh mean error (mm) | Mesh 95th pct error (mm) |
+|---|---|---|---|---|---|
+| Single 2.5D U-Net, deterministic (mean ± SD over 3 seeds) | 0.948 ± 0.003 | 2.02 ± 0.23 | 0.36 ± 0.03 | – | – |
+| Single U-Net, MC dropout (3 seeds) | 0.948 ± 0.003 | 1.98 ± 0.26 | 0.36 ± 0.04 | 0.39 ± 0.04 | 1.52 ± 0.35 |
+| **Ensemble of 3 seeds + MC dropout** (mean ± SD over 15 patients) | **0.952 ± 0.013** | **1.60 ± 0.68** | **0.32 ± 0.12** | **0.35 ± 0.11** | **1.20 ± 0.56** |
+
+The ensemble surface sits on average 0.35 mm from the reference, and 95 % of its vertices are within
+1.2 mm. Across patients, Dice ranged from 0.934 to 0.974 and HD95 from 0.98 to 3.0 mm.
+
+### Does the uncertainty find the bad regions?
+
+Per-vertex uncertainty (smoothed predictive entropy) against actual surface error:
+
+| Model | Spearman ρ | AUROC for detecting vertices with error > 1 mm |
+|---|---|---|
+| Single U-Net, MC dropout | 0.40 ± 0.02 | 0.78 ± 0.02 |
+| **Ensemble** | **0.44 ± 0.11** | **0.87 ± 0.09** |
+
+![Mesh uncertainty vs actual error](results/fig_mesh_uncertainty.png)
+
+On the example test patient, the high-uncertainty regions (left) are the same places as the large
+actual errors (right): the thin alveolar bone near the teeth and the condyles. A designer could use
+this map to decide where to check or edit the model by hand.
+
+![Uncertainty vs error](results/fig_uncertainty_vs_error.png)
+
+### Calibrated error bounds in millimetres
+
+Split-conformal bounds calibrated on the 8 calibration patients, evaluated on the 15 test patients
+(ensemble):
+
+| Bound | Target | Test coverage (mean) | Worst patient | Bound size |
+|---|---|---|---|---|
+| Voxel envelope around the predicted bone | 95 % | 92.7 % | 87.1 % | volume ratio 0.96 |
+| Per-vertex surface error, **constant** band | 90 % | 91.9 % | 84.5 % | 0.77 mm everywhere |
+| Per-vertex surface error, **uncertainty-scaled** band | 90 % | 92.1 % | 76.5 % | mean 0.80 mm, median 0.63 mm |
+
+Coverage by uncertainty tercile (cut-offs from the calibration set):
+
+| Vertex uncertainty | Mean actual error | Constant band coverage | Scaled band coverage | Scaled band size |
+|---|---|---|---|---|
+| low | 0.21 mm | 97.6 % | 88.7 % | 0.48 mm |
+| mid | 0.26 mm | 97.2 % | 93.4 % | 0.62 mm |
+| high | 0.57 mm | **81.6 %** | **92.6 %** | 1.23 mm |
+
+![Conditional coverage](results/fig_conditional_coverage.png)
+
+- **The constant band hides a problem**: it reaches 90 % on average only by over-covering the easy
+  regions (97-98 %), while it covers just 81.6 % of the high-uncertainty vertices, exactly where the
+  errors are.
+- **The uncertainty-scaled band spreads coverage much more evenly** (88.7-93.4 % across terciles). It
+  is tight (0.48 mm) where the model is confident and wide (1.23 mm) where it is not, with almost the
+  same average width.
+- **Honest caveat**: the voxel envelope fell short of its 95 % target (92.7 %), and per-patient coverage
+  varies. Conformal guarantees are marginal and assume exchangeable samples, but voxels and vertices
+  within one patient are strongly correlated, and only 8 patients were used for calibration. A
+  patient-level calibration with more patients would be the next step.
+
+![Example slices](results/fig_example_slices.png)
+
+`results/example_0522c0555_ensemble_mesh.stl` is the predicted mesh for one test patient in patient
+millimetres (derived from TCIA data, CC BY 3.0, see Dataset).
 
 ## Reproduce
 
@@ -91,8 +156,7 @@ python run_pipeline.py --profile colab --data-dir /content/data --runs /content/
 Stages: download and verify PDDCA, cache arrays, split, train 3 seeds, run MC-dropout and ensemble
 inference on the calibration and test patients, calibrate conformal bounds, compute test metrics, then
 write meshes, figures and CSVs. Later stages can be re-run alone, for example `--stages eval report`.
-Expected cost on a T4 (estimated, not yet measured): about 1.6 GB download, training capped at
-20 min per seed, about 1.5-2 h end to end.
+Measured on a Colab T4: 3.2 min data, 54.7 min training (3 seeds), 26.8 min evaluation, about 85 min end to end.
 
 **Smoke test (CPU, about 30 s, no download):** this runs the identical pipeline on synthetic phantoms (a
 horseshoe "mandible" plus an unlabelled vertebra-like distractor). It checks the plumbing only, and its

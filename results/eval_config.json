@@ -1,0 +1,14 @@
+{
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "mc_samples": 8,
+ "alpha_env": 0.05,
+ "alpha_vert": 0.1,
+ "sigma_mm": 1.5,
+ "err_thr_mm": 1.0,
+ "example_case": "0522c0555",
+ "minutes": 26.794717820485435
+}

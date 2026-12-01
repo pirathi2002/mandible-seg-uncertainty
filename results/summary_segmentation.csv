@@ -1,0 +1,4 @@
+model,n_seeds,aggregation,dice,hd95_mm,assd_mm,mesh_mean_err_mm,mesh_p95_err_mm,spearman_entropy,auroc_entropy_err>1mm,spearman_mutual_info,auroc_mutual_info_err>1mm
+"single U-Net, deterministic",3,mean ± std across seeds,0.9482 ± 0.0030,2.02 ± 0.23,0.36 ± 0.03,,,,,,
+"single U-Net, MC dropout (T samples)",3,mean ± std across seeds,0.9481 ± 0.0031,1.98 ± 0.26,0.36 ± 0.04,0.39 ± 0.04,1.52 ± 0.35,0.40 ± 0.02,0.78 ± 0.02,0.35 ± 0.02,0.80 ± 0.01
+ensemble of seeds (MC dropout),3,mean ± std across test patients,0.9523 ± 0.0129,1.60 ± 0.68,0.32 ± 0.12,0.35 ± 0.11,1.20 ± 0.56,0.44 ± 0.11,0.87 ± 0.09,0.40 ± 0.10,0.88 ± 0.07

@@ -1,0 +1,13 @@
+{
+ "data_min": 3.2192239721616107,
+ "train_min": 54.697033015886944,
+ "eval_min": 26.802448713779448,
+ "report_min": 0.3131077488263448,
+ "env": {
+  "profile": "colab",
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "device": "cuda",
+  "gpu": "Tesla T4"
+ }
+}
